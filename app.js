@@ -9,6 +9,8 @@ const app = Vue.createApp({
 
       // Loaded dynamically from Express GET /lessons -> MongoDB Atlas
       lessons: [],
+      isLoadingLessons: true,
+      lessonLoadError: '',
 
       // Sorting choices (bound to the two dropdowns with v-model)
       sortBy: 'topic',
@@ -83,6 +85,9 @@ const app = Vue.createApp({
 
   methods: {
     fetchLessons() {
+      this.isLoadingLessons = true;
+      this.lessonLoadError = '';
+
       return fetch(`${this.apiUrl}/lessons`)
         .then(response => {
           if (!response.ok) {
@@ -91,6 +96,9 @@ const app = Vue.createApp({
           return response.json();
         })
         .then(data => {
+          if (!Array.isArray(data)) {
+            throw new Error('Expected the lessons response to be an array');
+          }
           this.lessons = data.map((lesson, index) => ({
             ...lesson,
             // Prefer MongoDB _id so PUT /lessons/:id matches ObjectId(id)
@@ -101,7 +109,11 @@ const app = Vue.createApp({
         })
         .catch(error => {
           console.error('Failed to fetch lessons:', error);
-          this.orderMessage = 'Could not load lessons from the server.';
+          this.lessons = [];
+          this.lessonLoadError = 'Could not load lessons from the server. Please try again.';
+        })
+        .finally(() => {
+          this.isLoadingLessons = false;
         });
     },
 

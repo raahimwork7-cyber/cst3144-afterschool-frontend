@@ -49,7 +49,14 @@
           </label>
         </div>
 
-        <div class="lesson-grid">
+        <p v-if="isLoadingLessons" role="status">Loading lessons...</p>
+        <div v-else-if="lessonLoadError" role="alert">
+          <p>{{ lessonLoadError }}</p>
+          <button class="add-btn" @click="fetchLessons">Try again</button>
+        </div>
+        <p v-else-if="sortedLessons.length === 0" role="status">No lessons are available right now.</p>
+
+        <div v-else class="lesson-grid">
           <!-- v-for loops over the SORTED copy of the lessons -->
           <article class="lesson" v-for="lesson in sortedLessons" :key="lesson.id">
             <img
