@@ -165,7 +165,9 @@ const app = Vue.createApp({
         })
         .then(data => {
           if (requestId === this.searchRequestId) {
-            this.searchResults = this.normalizeLessons(data);
+            this.searchResults = this.normalizeLessons(data).map(result =>
+              this.lessons.find(lesson => lesson.id === result.id) || result
+            );
           }
         })
         .catch(error => {
@@ -183,11 +185,17 @@ const app = Vue.createApp({
         });
     },
 
+    canAddToCart(lesson) {
+      return Number.isFinite(lesson.space) && lesson.space > 0;
+    },
+
     addToCart(lesson) {
-      if (lesson.space > 0) {
-        lesson.space--;
-        this.cart.push(lesson.id);
+      if (!this.canAddToCart(lesson)) {
+        return;
       }
+
+      lesson.space--;
+      this.cart.push(lesson.id);
     },
 
     removeFromCart(lesson) {
