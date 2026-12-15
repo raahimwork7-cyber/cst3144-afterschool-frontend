@@ -17,7 +17,7 @@
 
       <!-- Cart button: disabled until something is in the cart.
            Clicking toggles between the lessons page and the cart page. -->
-      <button class="cart-btn" @click="toggleCart" :disabled="cart.length === 0 && !showCart">
+      <button class="cart-btn" @click="toggleCart" :disabled="isSubmitting || (cart.length === 0 && !showCart)">
         <i class="fa-solid fa-cart-shopping"></i>
         {{ showCart ? 'Back to lessons' : 'Cart' }}
         <span class="badge" v-if="!showCart">{{ cart.length }}</span>
@@ -120,7 +120,7 @@
                 {{ item.lesson.topic }} <small>({{ item.lesson.location }})</small>
               </span>
               <span>{{ item.quantity }} x £{{ item.lesson.price }}</span>
-              <button class="remove-btn" @click="removeFromCart(item.lesson)">Remove one</button>
+              <button class="remove-btn" @click="removeFromCart(item.lesson)" :disabled="isSubmitting || orderWasCreated">Remove one</button>
             </li>
           </ul>
 
@@ -129,16 +129,17 @@
           <!-- Checkout lives here, not on the lessons page -->
           <div class="checkout">
             <h3>Checkout</h3>
+            <p class="hint" v-if="orderError" role="alert">{{ orderError }}</p>
 
             <label>
               Name
-              <input type="text" v-model="name" placeholder="e.g. Aisha Khan">
+              <input type="text" v-model="name" placeholder="e.g. Aisha Khan" :disabled="isSubmitting || orderWasCreated">
             </label>
             <p class="hint" v-if="name !== '' && !isNameValid">Name can only contain letters and spaces.</p>
 
             <label>
               Phone
-              <input type="text" v-model="phone" placeholder="e.g. 07123456789">
+              <input type="text" v-model="phone" placeholder="e.g. 07123456789" :disabled="isSubmitting || orderWasCreated">
             </label>
             <p class="hint" v-if="phone !== '' && !isPhoneValid">Phone can only contain numbers.</p>
 

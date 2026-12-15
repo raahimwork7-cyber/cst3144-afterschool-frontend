@@ -32,6 +32,8 @@ const app = Vue.createApp({
       name: '',
       phone: '',
       orderMessage: '',
+      orderError: '',
+      orderWasCreated: false,
       isSubmitting: false
     };
   },
@@ -110,7 +112,8 @@ const app = Vue.createApp({
       return /^[0-9]+$/.test(this.phone);
     },
     canCheckout() {
-      return this.isNameValid && this.isPhoneValid && this.cart.length > 0 && !this.isSubmitting;
+      return this.isNameValid && this.isPhoneValid && this.cart.length > 0 &&
+        !this.isSubmitting && !this.orderWasCreated;
     }
   },
 
@@ -218,9 +221,15 @@ const app = Vue.createApp({
       if (!this.canCheckout) return;
 
       this.isSubmitting = true;
+      this.orderMessage = '';
+      this.orderError = '';
       const customerName = this.name.trim();
       const customerPhone = this.phone.trim();
       const spacesBookedTotal = this.cart.length;
+      const lessonUpdates = this.cartItems.map(item => ({
+        id: item.lesson.id,
+        space: item.lesson.space
+      }));
 
       const orderPayload = {
         name: customerName,
@@ -229,7 +238,7 @@ const app = Vue.createApp({
         space: spacesBookedTotal
       };
 
-      fetch(`${this.apiUrl}/orders`, {
+      return fetch(`${this.apiUrl}/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(orderPayload)
@@ -238,17 +247,18 @@ const app = Vue.createApp({
           if (!response.ok) {
             throw new Error(`HTTP ${response.status} while submitting order`);
           }
+          this.orderWasCreated = true;
           return response.json();
         })
         .then(() => {
-          const updateRequests = this.cartItems.map(item =>
-            fetch(`${this.apiUrl}/lessons/${item.lesson.id}`, {
+          const updateRequests = lessonUpdates.map(({ id, space }) =>
+            fetch(`${this.apiUrl}/lessons/${id}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ space: item.lesson.space })
+              body: JSON.stringify({ space })
             }).then(res => {
               if (!res.ok) {
-                throw new Error(`HTTP ${res.status} while updating lesson ${item.lesson.id}`);
+                throw new Error(`HTTP ${res.status} while updating lesson ${id}`);
               }
               return res.json();
             })
@@ -257,13 +267,16 @@ const app = Vue.createApp({
         })
         .then(() => {
           this.orderMessage = `Thank you ${customerName}, your order has been submitted.`;
+          this.orderWasCreated = false;
           this.cart = [];
           this.name = '';
           this.phone = '';
         })
         .catch(error => {
           console.error('Checkout error:', error);
-          this.orderMessage = 'There was a problem submitting your order. Please try again.';
+          this.orderError = this.orderWasCreated
+            ? 'Your order was submitted, but lesson spaces could not be updated. Please contact support before submitting another order.'
+            : 'There was a problem submitting your order. Please try again.';
         })
         .finally(() => {
           this.isSubmitting = false;
