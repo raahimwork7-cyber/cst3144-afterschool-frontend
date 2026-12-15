@@ -5,7 +5,7 @@ const app = Vue.createApp({
       siteName: 'After School Classes',
 
       // Update to your Render URL once deployed (e.g. 'https://your-service.onrender.com')
-      apiUrl: 'http://localhost:3000',
+      apiUrl: 'https://m00999922-after-school.onrender.com',
 
       // Loaded dynamically from Express GET /lessons -> MongoDB Atlas
       lessons: [],
