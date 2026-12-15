@@ -70,6 +70,11 @@ main { max-width: 1000px; margin: 0 auto; padding: 24px; }
   padding: 6px 10px;
   font-size: 1rem;
 }
+.controls input {
+  margin-left: 8px;
+  padding: 6px 10px;
+  font-size: 1rem;
+}
 
 /* ---------- Lesson cards ---------- */
 .lesson-grid {

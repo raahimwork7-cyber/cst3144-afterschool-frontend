@@ -11,6 +11,12 @@ const app = Vue.createApp({
       lessons: [],
       isLoadingLessons: true,
       lessonLoadError: '',
+      searchQuery: '',
+      searchResults: [],
+      isSearching: false,
+      searchError: '',
+      searchTimeout: null,
+      searchRequestId: 0,
 
       // Sorting choices (bound to the two dropdowns with v-model)
       sortBy: 'topic',
@@ -30,13 +36,38 @@ const app = Vue.createApp({
     };
   },
 
+  watch: {
+    searchQuery(value) {
+      const requestId = ++this.searchRequestId;
+      clearTimeout(this.searchTimeout);
+      this.searchError = '';
+
+      const query = value.trim();
+      if (!query) {
+        this.searchResults = [];
+        this.isSearching = false;
+        return;
+      }
+
+      this.isSearching = true;
+      this.searchTimeout = setTimeout(() => {
+        this.searchLessons(query, requestId);
+      }, 250);
+    }
+  },
+
   created() {
     this.fetchLessons();
   },
 
+  beforeUnmount() {
+    clearTimeout(this.searchTimeout);
+  },
+
   computed: {
     sortedLessons() {
-      const list = [...this.lessons];
+      const source = this.searchQuery.trim() ? this.searchResults : this.lessons;
+      const list = [...source];
       const key = this.sortBy;
 
       list.sort((a, b) => {
@@ -96,16 +127,7 @@ const app = Vue.createApp({
           return response.json();
         })
         .then(data => {
-          if (!Array.isArray(data)) {
-            throw new Error('Expected the lessons response to be an array');
-          }
-          this.lessons = data.map((lesson, index) => ({
-            ...lesson,
-            // Prefer MongoDB _id so PUT /lessons/:id matches ObjectId(id)
-            id: lesson._id ? String(lesson._id) : String(lesson.id ?? index + 1),
-            price: Number(lesson.price),
-            space: Number(lesson.space)
-          }));
+          this.lessons = this.normalizeLessons(data);
         })
         .catch(error => {
           console.error('Failed to fetch lessons:', error);
@@ -114,6 +136,50 @@ const app = Vue.createApp({
         })
         .finally(() => {
           this.isLoadingLessons = false;
+        });
+    },
+
+    normalizeLessons(lessons) {
+      if (!Array.isArray(lessons)) {
+        throw new Error('Expected the lessons response to be an array');
+      }
+      return lessons.map((lesson, index) => ({
+        ...lesson,
+        // Prefer MongoDB _id so PUT /lessons/:id matches ObjectId(id)
+        id: lesson._id ? String(lesson._id) : String(lesson.id ?? index + 1),
+        price: Number(lesson.price),
+        space: Number(lesson.space)
+      }));
+    },
+
+    searchLessons(query, requestId) {
+      this.isSearching = true;
+      this.searchError = '';
+
+      return fetch(`${this.apiUrl}/search?q=${encodeURIComponent(query)}`)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} while searching lessons`);
+          }
+          return response.json();
+        })
+        .then(data => {
+          if (requestId === this.searchRequestId) {
+            this.searchResults = this.normalizeLessons(data);
+          }
+        })
+        .catch(error => {
+          if (requestId !== this.searchRequestId) {
+            return;
+          }
+          console.error('Failed to search lessons:', error);
+          this.searchResults = [];
+          this.searchError = 'Could not search lessons from the server. Please try again.';
+        })
+        .finally(() => {
+          if (requestId === this.searchRequestId) {
+            this.isSearching = false;
+          }
         });
     },
 

@@ -31,6 +31,11 @@
 
         <div class="controls">
           <label>
+            Search lessons
+            <input type="search" v-model="searchQuery" placeholder="Subject or location">
+          </label>
+
+          <label>
             Sort by
             <select v-model="sortBy">
               <option value="topic">Subject</option>
@@ -54,7 +59,14 @@
           <p>{{ lessonLoadError }}</p>
           <button class="add-btn" @click="fetchLessons">Try again</button>
         </div>
-        <p v-else-if="sortedLessons.length === 0" role="status">No lessons are available right now.</p>
+        <p v-else-if="isSearching" role="status">Searching lessons...</p>
+        <div v-else-if="searchError" role="alert">
+          <p>{{ searchError }}</p>
+          <button class="add-btn" @click="searchLessons(searchQuery.trim(), searchRequestId)">Try again</button>
+        </div>
+        <p v-else-if="sortedLessons.length === 0" role="status">
+          {{ searchQuery.trim() ? 'No lessons match your search.' : 'No lessons are available right now.' }}
+        </p>
 
         <div v-else class="lesson-grid">
           <!-- v-for loops over the SORTED copy of the lessons -->
