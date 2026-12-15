@@ -107,7 +107,7 @@ const app = Vue.createApp({
       return /^[A-Za-z]+(?: [A-Za-z]+)*$/.test(this.name.trim());
     },
     isPhoneValid() {
-      return /^[0-9]+$/.test(this.phone.trim());
+      return /^[0-9]+$/.test(this.phone);
     },
     canCheckout() {
       return this.isNameValid && this.isPhoneValid && this.cart.length > 0 && !this.isSubmitting;
