@@ -76,7 +76,7 @@
             </p>
 
             <!-- Always visible, only enabled when there is space -->
-            <button class="add-btn" @click="addToCart(lesson)" :disabled="lesson.space === 0">
+            <button class="add-btn" @click="addToCart(lesson)" :disabled="lesson.space <= 0">
               Add to cart
             </button>
           </article>
