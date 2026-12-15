@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>After School Classes</title>
+
+  <!-- Font Awesome for UI and fallback icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+
+    <header class="top-bar">
+      <h1><i class="fa-solid fa-school"></i> {{ siteName }}</h1>
+
+      <!-- Cart button: disabled until something is in the cart.
+           Clicking toggles between the lessons page and the cart page. -->
+      <button class="cart-btn" @click="toggleCart" :disabled="cart.length === 0 && !showCart">
+        <i class="fa-solid fa-cart-shopping"></i>
+        {{ showCart ? 'Back to lessons' : 'Cart' }}
+        <span class="badge" v-if="!showCart">{{ cart.length }}</span>
+      </button>
+    </header>
+
+    <main>
+
+      <!-- ================= LESSONS PAGE ================= -->
+      <section v-if="!showCart">
+
+        <div class="controls">
+          <label>
+            Sort by
+            <select v-model="sortBy">
+              <option value="topic">Topic</option>
+              <option value="location">Location</option>
+              <option value="price">Price</option>
+              <option value="space">Spaces left</option>
+            </select>
+          </label>
+
+          <label>
+            Order
+            <select v-model="sortOrder">
+              <option value="asc">{{ sortBy === 'price' || sortBy === 'space' ? 'Low to high' : 'A to Z' }}</option>
+              <option value="desc">{{ sortBy === 'price' || sortBy === 'space' ? 'High to low' : 'Z to A' }}</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="lesson-grid">
+          <!-- v-for loops over the SORTED copy of the lessons -->
+          <article class="lesson" v-for="lesson in sortedLessons" :key="lesson.id">
+            <img
+              v-if="lesson.image"
+              :src="`${apiUrl}/images/${lesson.image}`"
+              :alt="lesson.topic"
+              class="lesson-img"
+            >
+            <i v-else class="fa-solid fa-book lesson-icon"></i>
+
+            <h2>{{ lesson.topic }}</h2>
+            <p><i class="fa-solid fa-location-dot"></i> {{ lesson.location }}</p>
+            <p><i class="fa-solid fa-sterling-sign"></i> {{ lesson.price }} per session</p>
+            <p class="spaces" :class="{ 'spaces-low': lesson.space <= 2 }">
+              <template v-if="lesson.space > 0">{{ lesson.space }} spaces left</template>
+              <template v-else>Fully booked</template>
+            </p>
+
+            <!-- Always visible, only enabled when there is space -->
+            <button class="add-btn" @click="addToCart(lesson)" :disabled="lesson.space === 0">
+              Add to cart
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= CART PAGE ================= -->
+      <section v-else class="cart-page">
+        <h2>Your cart</h2>
+
+        <!-- Confirmation shown after checkout -->
+        <div class="confirmation" v-if="orderMessage">
+          <p>{{ orderMessage }}</p>
+          <button @click="backToLessons">Back to lessons</button>
+        </div>
+
+        <template v-else>
+          <ul class="cart-list">
+            <li v-for="item in cartItems" :key="item.lesson.id">
+              <img
+                v-if="item.lesson.image"
+                :src="`${apiUrl}/images/${item.lesson.image}`"
+                :alt="item.lesson.topic"
+                class="cart-thumb"
+              >
+              <i v-else class="fa-solid fa-book"></i>
+
+              <span class="cart-name">
+                {{ item.lesson.topic }} <small>({{ item.lesson.location }})</small>
+              </span>
+              <span>{{ item.quantity }} x £{{ item.lesson.price }}</span>
+              <button class="remove-btn" @click="removeFromCart(item.lesson)">Remove</button>
+            </li>
+          </ul>
+
+          <p class="total">Total: £{{ total }}</p>
+
+          <!-- Checkout lives here, not on the lessons page -->
+          <div class="checkout">
+            <h3>Checkout</h3>
+
+            <label>
+              Name
+              <input type="text" v-model="name" placeholder="e.g. Aisha Khan">
+            </label>
+            <p class="hint" v-if="name !== '' && !isNameValid">Name can only contain letters and spaces.</p>
+
+            <label>
+              Phone
+              <input type="text" v-model="phone" placeholder="e.g. 07123456789">
+            </label>
+            <p class="hint" v-if="phone !== '' && !isPhoneValid">Phone can only contain numbers.</p>
+
+            <!-- Always visible, only enabled when name AND phone are valid -->
+            <button class="checkout-btn" @click="checkout" :disabled="!canCheckout">
+              Checkout
+            </button>
+          </div>
+        </template>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Vue 3 (global build, pinned version) -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
